@@ -29,8 +29,8 @@ router.post('/login', async (req, res) => {
 
     const token = jwt.sign(
       { id: user.id, username: user.username, role: user.role },
-      process.env.JWT_SECRET!,
-      { expiresIn: process.env.JWT_EXPIRES_IN }
+      process.env.JWT_SECRET || 'airport-equipment-default-secret-key-2026',
+      { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     )
 
     await prisma.auditLog.create({
@@ -73,7 +73,7 @@ router.get('/me', async (req, res) => {
       return res.status(401).json({ error: '未登录' })
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { id: string; username: string; role: string }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'airport-equipment-default-secret-key-2026') as { id: string; username: string; role: string }
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
       select: {
