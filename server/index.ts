@@ -5,6 +5,7 @@ import express from 'express'
 import cors from 'cors'
 import path from 'path'
 import fs from 'fs'
+import bcrypt from 'bcryptjs'
 import prisma from './prisma'
 import authRoutes from './routes/auth'
 import userRoutes from './routes/users'
@@ -45,19 +46,50 @@ app.use('/api', (err: any, req: express.Request, res: express.Response, next: ex
   res.status(500).json({ error: '服务器内部错误' })
 })
 
+async function ensureDatabase() {
+  try {
+    await prisma.user.count()
+    console.log('数据库表已存在')
+    return
+  } catch {
+    console.log('数据库表不存在，开始自动初始化...')
+  }
+
+  // 读取 migration SQL
+  const migrationPath = path.join(process.cwd(), 'prisma', 'migrations', '20260627082445_init', 'migration.sql')
+  if (!fs.existsSync(migrationPath)) {
+    console.error('找不到 migration.sql:', migrationPath)
+    return
+  }
+
+  const sql = fs.readFileSync(migrationPath, 'utf-8')
+  // 按分号拆分执行（SQLite 不支持多语句同时执行）
+  const statements = sql.split(';').map(s => s.trim()).filter(s => s.length > 0)
+  for (const stmt of statements) {
+    await prisma.$executeRawUnsafe(stmt)
+  }
+  console.log('数据库表创建完成')
+
+  // 自动 seed
+  const hashedAdminPassword = await bcrypt.hash('admin123', 10)
+  const hashedOperatorPassword = await bcrypt.hash('operator123', 10)
+
+  await prisma.user.create({
+    data: { username: 'admin', password: hashedAdminPassword, name: '系统管理员', role: 'admin', isActive: true },
+  })
+  await prisma.user.create({
+    data: { username: 'operator', password: hashedOperatorPassword, name: '值机员小王', role: 'user', isActive: true },
+  })
+  console.log('默认账号已创建: admin/admin123, operator/operator123')
+}
+
 async function main() {
   try {
     await prisma.$connect()
     console.log('数据库连接成功')
 
-    // Check database status (non-blocking)
-    try {
-      const userCount = await prisma.user.count()
-      console.log(`数据库就绪，用户数: ${userCount}`)
-    } catch {
-      console.log('警告: 数据库表尚未创建，部分功能可能不可用')
-      console.log('请通过部署环境的数据库迁移来初始化')
-    }
+    // 自动初始化数据库（如果表不存在）
+    await ensureDatabase()
 
     // Try to serve Next.js static export
     const cwd = process.cwd()
