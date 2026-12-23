@@ -33,6 +33,11 @@ const TABLE_PLURAL = {
   AuditLog: 'auditLogs',
 } as const
 
+// Prisma Client 的模型委托名为首字母小写的驼峰（DeviceType → deviceType）
+function prismaDelegate(table: string): string {
+  return table.charAt(0).toLowerCase() + table.slice(1)
+}
+
 function getDbPath(): string {
   // 复用 prisma.ts 的路径逻辑
   const url = process.env.DATABASE_URL || ''
@@ -40,9 +45,10 @@ function getDbPath(): string {
   if (url.startsWith('postgresql') || url.startsWith('mysql')) return ''
   if (url.startsWith('file:')) {
     let filePath = url.slice(5)
-    // 相对路径转换为绝对路径
+    // Prisma 的相对 SQLite 路径以 schema.prisma 所在目录（prisma/）为基准
     if (!path.isAbsolute(filePath)) {
-      filePath = path.resolve(filePath)
+      const fromSchema = path.resolve('prisma', filePath)
+      filePath = fs.existsSync(fromSchema) ? fromSchema : path.resolve(filePath)
     }
     return filePath
   }
@@ -67,7 +73,7 @@ router.get('/db-stats', authenticateToken, requireAdmin, async (req, res) => {
     const stats: Record<string, number> = {}
     for (const table of TABLE_ORDER) {
       // @ts-ignore - Prisma 动态调用
-      stats[TABLE_PLURAL[table]] = await prisma[table.toLowerCase()].count()
+      stats[TABLE_PLURAL[table]] = await prisma[prismaDelegate(table)].count()
     }
     const total = Object.values(stats).reduce((a, b) => a + b, 0)
     res.json({ stats, total })
@@ -91,7 +97,7 @@ router.get('/backup/json', authenticateToken, requireAdmin, async (req, res) => 
 
     for (const table of TABLE_ORDER) {
       // @ts-ignore - Prisma 动态调用
-      tables[TABLE_PLURAL[table]] = await prisma[table.toLowerCase()].findMany()
+      tables[TABLE_PLURAL[table]] = await prisma[prismaDelegate(table)].findMany()
     }
 
     const backup = {
@@ -136,7 +142,7 @@ router.post('/restore/json', authenticateToken, requireAdmin, async (req, res) =
     const preRestoreBackup: Record<string, unknown[]> = {}
     for (const table of TABLE_ORDER) {
       // @ts-ignore
-      preRestoreBackup[TABLE_PLURAL[table]] = await prisma[table.toLowerCase()].findMany()
+      preRestoreBackup[TABLE_PLURAL[table]] = await prisma[prismaDelegate(table)].findMany()
     }
 
     // 2. 开启事务，按外键依赖倒序删除后正序插入
@@ -148,7 +154,7 @@ router.post('/restore/json', authenticateToken, requireAdmin, async (req, res) =
       for (let i = TABLE_ORDER.length - 1; i >= 0; i--) {
         const table = TABLE_ORDER[i]
         // @ts-ignore
-        await tx[table.toLowerCase()].deleteMany({})
+        await tx[prismaDelegate(table)].deleteMany({})
       }
 
       // 正序插入（先父表后子表）
@@ -160,7 +166,7 @@ router.post('/restore/json', authenticateToken, requireAdmin, async (req, res) =
           // Prisma create 不允许带 id（除非明确指定），这里我们保留原始 id
           // 但要注意 created / updated 时间
           // @ts-ignore
-          await tx[table.toLowerCase()].create({
+          await tx[prismaDelegate(table)].create({
             data: row,
           })
           inserted++
@@ -305,7 +311,7 @@ router.post('/restore/sql', authenticateToken, requireAdmin, async (req, res) =>
     const preRestoreBackup: Record<string, unknown[]> = {}
     for (const table of TABLE_ORDER) {
       // @ts-ignore
-      preRestoreBackup[TABLE_PLURAL[table]] = await prisma[table.toLowerCase()].findMany()
+      preRestoreBackup[TABLE_PLURAL[table]] = await prisma[prismaDelegate(table)].findMany()
     }
 
     // 2. 执行 SQL dump
@@ -318,7 +324,7 @@ router.post('/restore/sql', authenticateToken, requireAdmin, async (req, res) =>
     const stats: Record<string, number> = {}
     for (const table of TABLE_ORDER) {
       // @ts-ignore
-      stats[TABLE_PLURAL[table]] = await prisma[table.toLowerCase()].count()
+      stats[TABLE_PLURAL[table]] = await prisma[prismaDelegate(table)].count()
     }
 
     await prisma.auditLog.create({
