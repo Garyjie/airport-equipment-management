@@ -47,28 +47,20 @@ app.use('/api', (err: any, req: express.Request, res: express.Response, next: ex
 })
 
 async function ensureDatabase() {
+  let userCount: number
   try {
-    await prisma.user.count()
-    console.log('数据库表已存在')
-    return
-  } catch {
-    console.log('数据库表不存在，开始自动初始化...')
+    userCount = await prisma.user.count()
+  } catch (error: any) {
+    console.error('数据库不可用，请检查 DATABASE_URL 是否正确、构建期是否已执行 prisma db push:', error?.message)
+    throw error
   }
 
-  // 读取 migration SQL
-  const migrationPath = path.join(process.cwd(), 'prisma', 'migrations', '20260627082445_init', 'migration.sql')
-  if (!fs.existsSync(migrationPath)) {
-    console.error('找不到 migration.sql:', migrationPath)
+  if (userCount > 0) {
+    console.log(`数据库已初始化，用户数: ${userCount}`)
     return
   }
 
-  const sql = fs.readFileSync(migrationPath, 'utf-8')
-  // 按分号拆分执行（SQLite 不支持多语句同时执行）
-  const statements = sql.split(';').map(s => s.trim()).filter(s => s.length > 0)
-  for (const stmt of statements) {
-    await prisma.$executeRawUnsafe(stmt)
-  }
-  console.log('数据库表创建完成')
+  console.log('数据库为空，开始写入初始数据...')
 
   // 自动 seed - 创建默认账号
   const hashedAdminPassword = await bcrypt.hash('admin123', 10)
