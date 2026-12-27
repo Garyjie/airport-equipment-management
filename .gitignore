@@ -1,4 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+﻿# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
 /node_modules
@@ -32,6 +32,8 @@ next-env.d.ts
 *.db-journal
 prisma/*.db
 prisma/*.db-journal
+# 数据库备份文件（含用户密码哈希，禁止提交）
+backups/
 
 # electron
 release/
