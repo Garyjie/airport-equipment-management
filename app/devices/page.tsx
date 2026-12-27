@@ -220,12 +220,12 @@ export default function DevicesPage() {
   return (
     <div className="flex h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <Header
           title="设备管理"
           description="管理所有机场设备的状态和信息"
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="file"
                 ref={fileInputRef}
@@ -266,7 +266,7 @@ export default function DevicesPage() {
             </div>
           }
         />
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 lg:p-6">
           <div className="space-y-4">
             <DeviceFilters
               search={search}

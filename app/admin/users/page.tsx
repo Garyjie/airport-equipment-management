@@ -288,12 +288,12 @@ export default function UsersPage() {
   return (
     <div className="flex h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <Header
           title="用户管理"
           description="管理系统用户账号和权限"
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="file"
                 ref={fileInputRef}
@@ -398,7 +398,7 @@ export default function UsersPage() {
             </div>
           }
         />
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 lg:p-6">
           <div className="rounded-lg border">
             <Table>
               <TableHeader>

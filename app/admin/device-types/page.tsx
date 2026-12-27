@@ -358,7 +358,7 @@ export default function DeviceTypesPage() {
   return (
     <div className="flex h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <Header
           title="设备类型管理"
           description="自定义设备类型及其属性"
@@ -380,7 +380,7 @@ export default function DeviceTypesPage() {
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-3">
                     <div className="grid gap-2">
                       <Label>类型名称</Label>
                       <Input
@@ -447,7 +447,7 @@ export default function DeviceTypesPage() {
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[400px] p-0" align="start">
+                        <PopoverContent className="w-[calc(100vw_-_2rem)] max-w-[400px] p-0" align="start">
                           <div className="p-2">
                             <Input
                               placeholder="搜索图标..."
@@ -622,7 +622,7 @@ export default function DeviceTypesPage() {
             </Dialog>
           }
         />
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 lg:p-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {deviceTypes.map(type => {
               const typeDevices = devices.filter(d => d.typeId === type.id)
