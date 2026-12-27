@@ -316,3 +316,15 @@ export const consumableRecordApi = {
   create: async (data: Omit<ConsumableRecord, 'id' | 'createdAt'>) =>
     request<ConsumableRecord>('/consumable-records', { method: 'POST', body: JSON.stringify(data) }),
 }
+
+export const backupApi = {
+  /** 导出数据库全量 JSON 备份 */
+  exportJson: async () =>
+    request<{ exportedAt: string; tables: Record<string, unknown[]> }>('/admin/backup/json'),
+  /** 用 JSON 备份整体覆盖恢复 */
+  restoreJson: async (backup: unknown) =>
+    request<{ message: string; counts: Record<string, { deleted: number; inserted: number }> }>(
+      '/admin/restore/json',
+      { method: 'POST', body: JSON.stringify({ backup }) }
+    ),
+}

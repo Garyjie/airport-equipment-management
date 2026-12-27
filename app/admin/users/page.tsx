@@ -44,7 +44,8 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { User, UserRole } from '@/lib/types'
 import { exportUsersCSV, downloadUserTemplate, parseUsersCSV } from '@/lib/export'
 import { decodeFileContent } from '@/lib/file-encoding'
-import { Plus, MoreHorizontal, Pencil, Trash2, Shield, UserIcon, Loader2, Download, Upload, FileDown } from 'lucide-react'
+import { Plus, MoreHorizontal, Pencil, Trash2, Shield, UserIcon, Loader2, Download, Upload, FileDown, Database, RotateCcw } from 'lucide-react'
+import { backupApi } from '@/lib/api'
 import { toast } from 'sonner'
 
 export default function UsersPage() {
@@ -55,6 +56,7 @@ export default function UsersPage() {
     addUser,
     updateUser,
     deleteUser,
+    refreshData,
   } = useStoreContext()
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -69,6 +71,8 @@ export default function UsersPage() {
     open: boolean
     title: string
     description?: string
+    confirmText?: string
+    variant?: 'default' | 'destructive'
     onConfirm: () => void
   }>({
     open: false,
@@ -76,6 +80,9 @@ export default function UsersPage() {
     onConfirm: () => {},
   })
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const restoreInputRef = useRef<HTMLInputElement>(null)
+  const [isBackingUp, setIsBackingUp] = useState(false)
+  const [isRestoring, setIsRestoring] = useState(false)
 
   const handleImportUsers = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -285,6 +292,72 @@ export default function UsersPage() {
     }, 0)
   }
 
+  /** 导出数据库全量 JSON 备份 */
+  const handleExportBackup = async () => {
+    setIsBackingUp(true)
+    try {
+      const backup = await backupApi.exportJson()
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `db-backup_${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success('数据库备份已导出')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '导出备份失败')
+    } finally {
+      setIsBackingUp(false)
+    }
+  }
+
+  /** 选择备份文件后二次确认，再整体覆盖恢复 */
+  const handleRestoreFileSelected = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    let backup: any
+    try {
+      backup = JSON.parse(await file.text())
+    } catch {
+      toast.error('备份文件解析失败，请确认是 JSON 格式')
+      return
+    }
+    if (!backup?.tables) {
+      toast.error('不是有效的备份文件（缺少 tables 字段）')
+      return
+    }
+
+    const summary = Object.entries(backup.tables as Record<string, unknown[]>)
+      .map(([name, rows]) => `${name} ${Array.isArray(rows) ? rows.length : 0} 条`)
+      .join('、')
+    const exportedAt = backup.exportedAt
+      ? new Date(backup.exportedAt).toLocaleString('zh-CN')
+      : '未知'
+
+    setConfirmDialog({
+      open: true,
+      title: '确认恢复备份？',
+      description: `将用该备份整体覆盖当前数据，恢复后新录入的数据会丢失。备份导出时间：${exportedAt}。包含：${summary}`,
+      confirmText: '确认恢复',
+      variant: 'destructive',
+      onConfirm: async () => {
+        setIsRestoring(true)
+        try {
+          const result = await backupApi.restoreJson(backup)
+          toast.success(result?.message || '恢复成功')
+          await refreshData()
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : '恢复失败')
+        } finally {
+          setIsRestoring(false)
+        }
+      },
+    })
+  }
+
   return (
     <div className="flex h-screen bg-background">
       <Sidebar />
@@ -321,6 +394,41 @@ export default function UsersPage() {
               <Button variant="outline" size="sm" onClick={() => exportUsersCSV(users)}>
                 <Download className="h-4 w-4 mr-2" />
                 导出
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportBackup}
+                disabled={isBackingUp || isRestoring}
+                title="导出数据库全量 JSON 备份"
+              >
+                {isBackingUp ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Database className="h-4 w-4 mr-2" />
+                )}
+                导出备份
+              </Button>
+              <input
+                type="file"
+                ref={restoreInputRef}
+                accept=".json"
+                onChange={handleRestoreFileSelected}
+                className="hidden"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => restoreInputRef.current?.click()}
+                disabled={isBackingUp || isRestoring}
+                title="用 JSON 备份文件整体覆盖恢复"
+              >
+                {isRestoring ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <RotateCcw className="h-4 w-4 mr-2" />
+                )}
+                恢复备份
               </Button>
               <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogTrigger asChild>
@@ -467,8 +575,8 @@ export default function UsersPage() {
         title={confirmDialog.title}
         description={confirmDialog.description}
         onConfirm={confirmDialog.onConfirm}
-        confirmText="确认删除"
-        variant="destructive"
+        confirmText={confirmDialog.confirmText || '确认删除'}
+        variant={confirmDialog.variant || 'destructive'}
       />
     </div>
   )
