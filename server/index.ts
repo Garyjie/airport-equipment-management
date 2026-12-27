@@ -36,8 +36,19 @@ app.use('/api/paper-records', paperRecordRoutes)
 app.use('/api/consumable-records', consumableRecordRoutes)
 app.use('/api/admin', adminRoutes)
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() })
+// 健康检查：真实访问一次数据库，可用于保活与外部监控
+app.get('/api/health', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    res.json({ status: 'ok', database: 'connected', timestamp: new Date().toISOString() })
+  } catch (error: any) {
+    res.status(503).json({
+      status: 'degraded',
+      database: 'disconnected',
+      message: error?.message,
+      timestamp: new Date().toISOString(),
+    })
+  }
 })
 
 // Error handling for API
