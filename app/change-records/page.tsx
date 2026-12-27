@@ -60,7 +60,7 @@ export default function ChangeRecordsPage() {
   return (
     <div className="flex h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <Header
           title="更换记录"
           description="设备状态变更和位置移动记录"
@@ -71,7 +71,7 @@ export default function ChangeRecordsPage() {
             </Button>
           }
         />
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 lg:p-6">
           <div className="space-y-4">
             {/* Search */}
             <div className="relative max-w-md">

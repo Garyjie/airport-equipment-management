@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import { useStoreContext } from '@/lib/store-context'
+import { setMobileNavOpen, useMobileNavOpen } from '@/lib/mobile-nav'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
@@ -30,8 +31,10 @@ export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname()
   const { currentUser, logout } = useStoreContext()
   const [collapsed, setCollapsed] = useState(false)
+  const mobileOpen = useMobileNavOpen()
 
   const isAdmin = currentUser?.role === 'admin'
+  const closeMobileNav = () => setMobileNavOpen(false)
 
   const navItems = [
     {
@@ -75,13 +78,24 @@ export function Sidebar({ className }: SidebarProps) {
   ]
 
   return (
-    <div
-      className={cn(
-        'relative flex flex-col border-r bg-card transition-all duration-300',
-        collapsed ? 'w-16' : 'w-64',
-        className
+    <>
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          onClick={closeMobileNav}
+          aria-hidden="true"
+        />
       )}
-    >
+      <div
+        className={cn(
+          'flex-col border-r bg-card transition-all duration-300',
+          // 移动端：抽屉式浮层；桌面端：常驻侧栏
+          mobileOpen ? 'fixed inset-y-0 left-0 z-50 flex w-64' : 'hidden',
+          'lg:static lg:z-auto lg:flex',
+          collapsed ? 'lg:w-16' : 'lg:w-64',
+          className
+        )}
+      >
       <div className="flex h-16 items-center justify-between border-b px-4">
         {!collapsed && (
           <div className="flex items-center gap-2">
@@ -93,7 +107,7 @@ export function Sidebar({ className }: SidebarProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8"
+          className="hidden h-8 w-8 lg:inline-flex"
           onClick={() => setCollapsed(!collapsed)}
         >
           {collapsed ? (
@@ -107,7 +121,7 @@ export function Sidebar({ className }: SidebarProps) {
       <ScrollArea className="flex-1 px-2 py-4">
         <nav className="flex flex-col gap-1">
           {navItems.map((item) => (
-            <Link key={item.href} href={item.href}>
+            <Link key={item.href} href={item.href} onClick={closeMobileNav}>
               <Button
                 variant={pathname === item.href ? 'secondary' : 'ghost'}
                 className={cn(
@@ -130,7 +144,7 @@ export function Sidebar({ className }: SidebarProps) {
                 </span>
               )}
               {adminItems.map((item) => (
-                <Link key={item.href} href={item.href}>
+                <Link key={item.href} href={item.href} onClick={closeMobileNav}>
                   <Button
                     variant={pathname === item.href ? 'secondary' : 'ghost'}
                     className={cn(
@@ -170,6 +184,7 @@ export function Sidebar({ className }: SidebarProps) {
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </>
   )
 }

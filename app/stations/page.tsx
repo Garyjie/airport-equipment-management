@@ -773,7 +773,7 @@ export default function StationsPage() {
   return (
     <div className="flex h-screen bg-background">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <Header
           title="站点管理"
           description="管理值机岛、登机口和自助服务区，点击站点或柜台可查看详情"
@@ -880,7 +880,7 @@ export default function StationsPage() {
             </div>
           }
         />
-        <main className="flex-1 overflow-auto p-6">
+        <main className="flex-1 overflow-auto p-4 lg:p-6">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {stations.map(station => {
               const stationCounters = counters.filter(c => c.stationId === station.id)
