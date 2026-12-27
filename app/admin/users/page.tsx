@@ -293,7 +293,7 @@ export default function UsersPage() {
           title="用户管理"
           description="管理系统用户账号和权限"
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="file"
                 ref={fileInputRef}

@@ -331,7 +331,7 @@ export function StatsCards() {
       </div>
 
       <Dialog open={drillDown !== null} onOpenChange={(open) => !open && setDrillDown(null)}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-3xl max-h-[70vh] overflow-hidden">
+        <DialogContent className="w-[calc(100vw_-_2rem)] max-w-3xl max-h-[70vh] overflow-hidden">
           {renderDrillDownContent()}
         </DialogContent>
       </Dialog>

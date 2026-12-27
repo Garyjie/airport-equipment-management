@@ -778,7 +778,7 @@ export default function StationsPage() {
           title="站点管理"
           description="管理值机岛、登机口和自助服务区，点击站点或柜台可查看详情"
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="file"
                 ref={fileInputRef}

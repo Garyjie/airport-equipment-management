@@ -225,7 +225,7 @@ export default function DevicesPage() {
           title="设备管理"
           description="管理所有机场设备的状态和信息"
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="file"
                 ref={fileInputRef}

@@ -380,7 +380,7 @@ export default function DeviceTypesPage() {
                   </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid gap-4 sm:grid-cols-3">
                     <div className="grid gap-2">
                       <Label>类型名称</Label>
                       <Input
@@ -447,7 +447,7 @@ export default function DeviceTypesPage() {
                             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                           </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-[calc(100vw-2rem)] max-w-[400px] p-0" align="start">
+                        <PopoverContent className="w-[calc(100vw_-_2rem)] max-w-[400px] p-0" align="start">
                           <div className="p-2">
                             <Input
                               placeholder="搜索图标..."

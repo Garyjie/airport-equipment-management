@@ -112,7 +112,7 @@ export default function PaperRecordsPage() {
           title="换纸记录"
           description="CUSS 自助机换纸操作记录"
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={handleExport}>
                 <Download className="h-4 w-4 mr-2" />
                 导出
