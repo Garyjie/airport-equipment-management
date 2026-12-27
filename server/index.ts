@@ -1,5 +1,5 @@
-import dotenv from 'dotenv'
-dotenv.config()
+// 必须作为第一条 import：保证 .env 在 PrismaClient 实例化前加载
+import 'dotenv/config'
 
 import express from 'express'
 import cors from 'cors'
