@@ -1,10 +1,11 @@
 import express from 'express'
 import prisma from '../prisma'
 import { authenticateToken } from '../middleware/auth'
+import { cacheMiddleware } from '../cache'
 
 const router = express.Router()
 
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, cacheMiddleware(), async (req, res) => {
   try {
     const stations = await prisma.station.findMany({
       where: { isActive: true },

@@ -1,12 +1,13 @@
 import express from 'express'
 import prisma from '../prisma'
 import { authenticateToken } from '../middleware/auth'
+import { cacheMiddleware } from '../cache'
 
 console.log('[DEVICES ROUTE] Loaded at', new Date().toISOString())
 
 const router = express.Router()
 
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, cacheMiddleware(), async (req, res) => {
   try {
     const { status, typeId, stationId, search } = req.query
 

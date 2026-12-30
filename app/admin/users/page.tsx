@@ -57,6 +57,7 @@ export default function UsersPage() {
     updateUser,
     deleteUser,
     refreshData,
+    logout,
   } = useStoreContext()
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -349,6 +350,10 @@ export default function UsersPage() {
           const result = await backupApi.restoreJson(backup)
           toast.success(result?.message || '恢复成功')
           await refreshData()
+          // 恢复后账号体系被整体替换，当前登录态已失效，需要重新登录
+          toast.info('数据已恢复，请重新登录')
+          await logout()
+          router.push('/login')
         } catch (err) {
           toast.error(err instanceof Error ? err.message : '恢复失败')
         } finally {

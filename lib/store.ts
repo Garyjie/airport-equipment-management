@@ -82,14 +82,18 @@ export function useStore() {
         return
       }
 
-      const deviceTypes = await deviceTypeApi.getAll()
-      const devices = await deviceApi.getAll()
-      const stations = await stationApi.getAll()
-      const counters = await counterApi.getAll()
-      const changeRecords = await changeRecordApi.getAll()
-      const paperRecords = await paperRecordApi.getAll()
-      const consumableRecords = await consumableRecordApi.getAll()
-      const users = currentUser.role === 'admin' ? await userApi.getAll() : []
+      // 并行拉取，避免 8 个接口串行等待（串行时首屏要等十几秒）
+      const [deviceTypes, devices, stations, counters, changeRecords, paperRecords, consumableRecords, users] =
+        await Promise.all([
+          deviceTypeApi.getAll(),
+          deviceApi.getAll(),
+          stationApi.getAll(),
+          counterApi.getAll(),
+          changeRecordApi.getAll(),
+          paperRecordApi.getAll(),
+          consumableRecordApi.getAll(),
+          currentUser.role === 'admin' ? userApi.getAll() : Promise.resolve<User[]>([]),
+        ])
 
       setState(prev => ({
         ...prev,

@@ -34,6 +34,7 @@ prisma/*.db
 prisma/*.db-journal
 # 数据库备份文件（含用户密码哈希，禁止提交）
 backups/
+server/data/initial-backup.json
 
 # electron
 release/
