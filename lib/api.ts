@@ -176,13 +176,44 @@ export const deviceTypeApi = {
     request<void>(`/device-types/${id}`, { method: 'DELETE' }),
 }
 
+/** 站点排序：航站楼 → 业务类型 → 岛/指廊字母，保证 T1→T2→T3、A→Z 的顺序 */
+const STATION_TYPE_ORDER: Record<string, number> = { checkin: 0, gate: 1, selfservice: 2 }
+const STATION_BIZ_ORDER: Record<string, number> = { CK: 0, GT: 1, TD: 2 }
+
+function stationSortKey(station: Station) {
+  const matched = /^T(\d)-([A-Z]{2})-([A-Z]|\d+)$/.exec(station.code || '')
+  const terminal = matched ? Number(matched[1]) : 9
+  const biz = matched ? matched[2] : 'ZZ'
+  const suffix = matched ? matched[3] : ''
+  const isLetter = /^[A-Z]$/.test(suffix)
+  return {
+    typeOrder: STATION_TYPE_ORDER[station.type] ?? 9,
+    terminal,
+    bizOrder: STATION_BIZ_ORDER[biz] ?? 3,
+    letterRank: isLetter ? suffix.charCodeAt(0) : 999,
+    seq: isLetter ? 0 : Number(suffix) || 0,
+    code: station.code || '',
+  }
+}
+
+export function compareStations(a: Station, b: Station) {
+  const ka = stationSortKey(a)
+  const kb = stationSortKey(b)
+  if (ka.typeOrder !== kb.typeOrder) return ka.typeOrder - kb.typeOrder
+  if (ka.terminal !== kb.terminal) return ka.terminal - kb.terminal
+  if (ka.bizOrder !== kb.bizOrder) return ka.bizOrder - kb.bizOrder
+  if (ka.letterRank !== kb.letterRank) return ka.letterRank - kb.letterRank
+  if (ka.seq !== kb.seq) return ka.seq - kb.seq
+  return ka.code.localeCompare(kb.code)
+}
+
 export const stationApi = {
   getAll: async () => {
     const stations = await request<Station[]>('/stations')
     return stations.map(s => ({
       ...s,
       position: { x: s.positionX, y: s.positionY },
-    }))
+    })).sort(compareStations)
   },
   getById: async (id: string) => {
     const station = await request<Station>(`/stations/${id}`)

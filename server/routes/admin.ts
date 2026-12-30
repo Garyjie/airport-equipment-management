@@ -38,6 +38,13 @@ function prismaDelegate(table: string): string {
   return table.charAt(0).toLowerCase() + table.slice(1)
 }
 
+// 恢复大备份时按批次写入，避免逐条往返导致事务超时
+function chunkRows<T>(rows: T[], size: number): T[][] {
+  const result: T[][] = []
+  for (let i = 0; i < rows.length; i += size) result.push(rows.slice(i, i + size))
+  return result
+}
+
 function getDbPath(): string {
   // 复用 prisma.ts 的路径逻辑
   const url = process.env.DATABASE_URL || ''
@@ -159,37 +166,44 @@ router.post('/restore/json', authenticateToken, requireAdmin, async (req, res) =
 
       // 正序插入（先父表后子表）
       for (const table of TABLE_ORDER) {
-        const rows = backup.tables[TABLE_PLURAL[table]] as any[]
+        const rows = (backup.tables[TABLE_PLURAL[table]] as any[]) || []
         let inserted = 0
 
-        for (const row of rows) {
-          // Prisma create 不允许带 id（除非明确指定），这里我们保留原始 id
-          // 但要注意 created / updated 时间
+        if (rows.length > 1) {
+          for (const part of chunkRows(rows, 500)) {
+            // @ts-ignore
+            const res = await tx[prismaDelegate(table)].createMany({ data: part })
+            inserted += res.count
+          }
+        } else if (rows.length === 1) {
           // @ts-ignore
-          await tx[prismaDelegate(table)].create({
-            data: row,
-          })
-          inserted++
+          await tx[prismaDelegate(table)].create({ data: rows[0] })
+          inserted = 1
         }
 
         counts[TABLE_PLURAL[table]] = { deleted: 0, inserted }
         restoredTables++
       }
-    })
+    }, { timeout: 120000, maxWait: 15000 })
 
-    await prisma.auditLog.create({
-      data: {
-        userId: req.user!.id,
-        action: 'restore-json',
-        resourceType: 'database',
-        resourceId: 'all',
-        details: JSON.stringify({
-          restoredTables,
-          totalRows: Object.values(counts).reduce((s, c) => s + c.inserted, 0),
-          backupExportedAt: backup.exportedAt,
-        }),
-      },
-    })
+    // 恢复后用户表被整体替换，当前登录用户可能已不存在，审计日志失败不应影响恢复结果
+    try {
+      await prisma.auditLog.create({
+        data: {
+          userId: req.user!.id,
+          action: 'restore-json',
+          resourceType: 'database',
+          resourceId: 'all',
+          details: JSON.stringify({
+            restoredTables,
+            totalRows: Object.values(counts).reduce((s, c) => s + c.inserted, 0),
+            backupExportedAt: backup.exportedAt,
+          }),
+        },
+      })
+    } catch (auditError) {
+      console.warn('恢复完成后写入审计日志失败（不影响恢复结果）:', auditError)
+    }
 
     res.json({
       message: `JSON 恢复成功，共恢复 ${restoredTables} 张表`,

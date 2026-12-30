@@ -2,10 +2,11 @@ import express from 'express'
 import bcrypt from 'bcryptjs'
 import prisma from '../prisma'
 import { authenticateToken, requireAdmin } from '../middleware/auth'
+import { cacheMiddleware } from '../cache'
 
 const router = express.Router()
 
-router.get('/', authenticateToken, requireAdmin, async (req, res) => {
+router.get('/', authenticateToken, requireAdmin, cacheMiddleware(), async (req, res) => {
   try {
     const users = await prisma.user.findMany({
       select: {
